@@ -1,0 +1,68 @@
+diff --git a/ZT9101_android_V1.2.1800.20241115/Makefile b/ZT9101_android_V1.2.1800.20241115/Makefile
+index 60d227a..c8f9d67 100644
+--- a/ZT9101_android_V1.2.1800.20241115/Makefile
++++ b/ZT9101_android_V1.2.1800.20241115/Makefile
+@@ -30,7 +30,7 @@
+   PLATDIR = platform
+   CT                       ?= n
+   CONFIG_DEBUG_LEVEL        = 3
+-  CONFIG_DRIVER_VER         = V1.2.xxx.xxxxxxxx
++  CONFIG_DRIVER_VER         = R36S-ZyperOS-1
+   CONFIG_MODULE_IMPORT_NS   = n
+   CONFIG_FW_FILE            = y
+   CONFIG_STA_AND_AP_MODE    = n
+diff --git a/ZT9101_android_V1.2.1800.20241115/os/linux/cfg80211/zt_cfg80211.c b/ZT9101_android_V1.2.1800.20241115/os/linux/cfg80211/zt_cfg80211.c
+index 746d854..eb7680a 100644
+--- a/ZT9101_android_V1.2.1800.20241115/os/linux/cfg80211/zt_cfg80211.c
++++ b/ZT9101_android_V1.2.1800.20241115/os/linux/cfg80211/zt_cfg80211.c
+@@ -4224,15 +4224,19 @@ static zt_s32 cfg80211_cancel_remain_on_channel_cb(struct wiphy *wiphy,
+         zt_u64 cookie)
+ {
+ #if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 6, 0))
+-    struct net_device *ndev = wdev->netdev;
++    struct net_device *ndev = wdev ? wdev->netdev : NULL;
+ #endif
+ 
+     p2p_info_st *p2p_info   = NULL;
+     ndev_priv_st *pndev_priv = NULL;
+     nic_info_st *pnic_info   = NULL;
++    if (!ndev)
++        return -EINVAL;
+     pndev_priv = netdev_priv(ndev);
+ 
+     pnic_info = pndev_priv->nic;
++    if (!pnic_info || !pnic_info->p2p)
++        return -EINVAL;
+     p2p_info = pnic_info->p2p;
+     CFG80211_DBG("mac addr: "ZT_MAC_FMT, ZT_MAC_ARG(nic_to_local_addr(pnic_info)));
+     if (ndev == NULL)
+diff --git a/ZT9101_android_V1.2.1800.20241115/os/linux/hif/usb.c b/ZT9101_android_V1.2.1800.20241115/os/linux/hif/usb.c
+index 47b70e8..d6d44a4 100644
+--- a/ZT9101_android_V1.2.1800.20241115/os/linux/hif/usb.c
++++ b/ZT9101_android_V1.2.1800.20241115/os/linux/hif/usb.c
+@@ -114,17 +114,23 @@ zt_s32 zt_endpoint_init(struct usb_interface *pusb_intf,
+ 
+             if (endpoint_is_bulk_in(pendpt_desc))
+             {
++                if (pusb_mngt->n_in_pipes >= ARRAY_SIZE(pusb_mngt->in_endp_addr) ||
++                    pusb_mngt->n_in_pipes >= ARRAY_SIZE(pusb_mngt->i_bulk_pipe_sz))
++                    return -EINVAL;
+                 USB_DBG("EP_IN  = num[%d]", endpoint_num(pendpt_desc));
+ 
+                 pusb_mngt->in_endp_addr[pusb_mngt->n_in_pipes] = endpoint_num(pendpt_desc);
+-                pusb_mngt->i_bulk_pipe_sz[pusb_mngt->n_in_pipes] =  pendpt_desc->bLength;
++                pusb_mngt->i_bulk_pipe_sz[pusb_mngt->n_in_pipes] =  le16_to_cpu(pendpt_desc->wMaxPacketSize);
+                 pusb_mngt->n_in_pipes++;
+             }
+             else if (endpoint_is_bulk_out(pendpt_desc))
+             {
++                if (pusb_mngt->n_out_pipes >= ARRAY_SIZE(pusb_mngt->out_endp_addr) ||
++                    pusb_mngt->n_out_pipes >= ARRAY_SIZE(pusb_mngt->o_bulk_pipe_sz))
++                    return -EINVAL;
+                 USB_DBG("EP_OUT = num[%d]", endpoint_num(pendpt_desc));
+                 pusb_mngt->out_endp_addr[pusb_mngt->n_out_pipes] = endpoint_num(pendpt_desc);
+-                pusb_mngt->o_bulk_pipe_sz[pusb_mngt->n_out_pipes] = pendpt_desc->wMaxPacketSize;
++                pusb_mngt->o_bulk_pipe_sz[pusb_mngt->n_out_pipes] = le16_to_cpu(pendpt_desc->wMaxPacketSize);
+                 pusb_mngt->n_out_pipes++;
+             }
+         }

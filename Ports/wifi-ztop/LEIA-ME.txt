@@ -1,0 +1,14 @@
+WiFi ZTop ZT9101 (350b:9101) para R36S com ZyperOS 1.1.2 (kernel 7.1.2)
+
+1. Com o console desligado, ligue o adaptador na porta OTG.
+2. Ligue o console e abra Ports > WiFi ZTop.
+3. Quando aparecer "WiFi LIGADO", va em MENU > Connections > Wi-Fi.
+Abra o WiFi ZTop de novo cada vez que ligar o console.
+Desligue o console antes de tirar o adaptador.
+
+Se der erro, a tela mostra um numero e os detalhes ficam em resultado.log.
+Para remover: apague "WiFi ZTop.sh" e a pasta wifi-ztop de Roms/Ports.
+
+Driver: github.com/yjun123/ZT9101_vendor_linux_driver, commit ffcda8d,
+GPL-2.0, com correcoes. Codigo-fonte e manual completo:
+github.com/jhonnytafarelxd/wifi-r36s-zyperos-zt9101
